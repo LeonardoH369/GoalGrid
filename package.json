@@ -1,0 +1,9 @@
+{
+  "name": "goalgrid",
+  "version": "3.0.0",
+  "private": true,
+  "description": "Tablero anual de 25 metas. Las dependencias se usan solo para las pruebas.",
+  "scripts": { "test": "node tests/run.cjs", "test:public": "node tests/run.cjs --public" },
+  "engines": { "node": ">=22" },
+  "devDependencies": { "playwright": "1.64.1", "pdf-lib": "1.17.1" }
+}

@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 (async () => {
   const base = process.env.BASE_URL || 'http://127.0.0.1:4176';
-  const out = '.local/phase4/evidence'; fs.mkdirSync(out, { recursive: true });
+  const out = process.env.EVIDENCE_DIR || '.local/phase4/evidence'; fs.mkdirSync(out, { recursive: true });
   const browser = await chromium.launch({headless:true, channel:process.env.PLAYWRIGHT_CHANNEL || 'chrome'});
   const context = await browser.newContext({viewport:{width:1440,height:1100}});
   const page = await context.newPage(); const results = [], errors = [];

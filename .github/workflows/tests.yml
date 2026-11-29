@@ -1,0 +1,32 @@
+name: Flujos críticos de GoalGrid
+on:
+  push:
+    branches: [main, 'codex/**']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  acceptance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Dependencias de pruebas
+        run: npm ci --ignore-scripts
+      - name: Navegador de pruebas
+        run: npx playwright install --with-deps chromium
+      - name: Probar flujos críticos e impresión
+        run: npm test
+      - name: Conservar resultados y capturas
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: evidencias-goalgrid
+          path: test-results/
+          retention-days: 14
