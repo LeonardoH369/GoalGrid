@@ -42,3 +42,7 @@ Dificultad: 25 metas con textos extensos e imágenes tienen poco espacio en una 
 Siguiente paso propuesto: validación con usuarios de la versión pulida y de la necesidad de respaldo/sincronización. No se afirma que esta ronda se haya realizado.
 
 Modelo comercial, supuestos, costos y escalamiento: [Modelo de negocio](MODELO-DE-NEGOCIO.md).
+## Registro comprobado del Sprint 3
+- 28/11/2026: 28 comprobaciones aprobadas en Chrome local sobre el commit 214a170.
+- 28/11/2026: 28 comprobaciones aprobadas en Chromium/Linux mediante GitHub Actions: https://github.com/LeonardoH369/GoalGrid/actions/runs/46206492651
+- La ejecución remota conserva capturas, JSON de resultados y PDF del tablero como artefacto durante 14 días.
