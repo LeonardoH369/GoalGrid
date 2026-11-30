@@ -25,7 +25,7 @@ const run = (file, base) => new Promise(resolve => {
     if(server)await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
     const base=isPublic?'https://leonardoh369.github.io/GoalGrid/':`http://127.0.0.1:${server.address().port}`;
     const suites=[];
-    for(const file of ['acceptance.cjs','sprint2.cjs','sprint3.cjs'])suites.push(await run(file,base));
+    for(const file of ['acceptance.cjs','sprint2.cjs','sprint3.cjs','final.cjs'])suites.push(await run(file,base));
     fs.writeFileSync(path.join(output,'summary.json'),JSON.stringify({base,executedAt:new Date().toISOString(),suites},null,2));
     if(suites.some(s=>s.result!=='PASS'))process.exitCode=1;
   }finally{if(server)await new Promise(resolve=>server.close(resolve));}

@@ -55,10 +55,10 @@
     c.card.classList.toggle('completed', g.done); c.done.textContent = g.done ? '✓' : '○';
     c.done.setAttribute('aria-pressed', String(g.done));
     c.done.setAttribute('aria-label', `${g.done ? 'Marcar pendiente' : 'Completar'} meta ${i + 1}`);
-    c.stamp.hidden = !g.done; c.image.hidden = !g.done || !g.image;
+    c.stamp.hidden = !g.done; c.image.hidden = !g.image;
     if (g.image) c.image.src = g.image; else c.image.removeAttribute('src');
-    c.photo.disabled = !g.done; c.photo.textContent = g.image ? 'Cambiar imagen' : 'Añadir imagen';
-    c.remove.hidden = !g.image || !g.done;
+    c.photo.disabled = c.busy; c.photo.textContent = c.busy ? 'Procesando imagen…' : g.image ? 'Cambiar imagen' : 'Añadir imagen';
+    c.remove.hidden = !g.image;
   };
   const button = (text, label, cls = '') => {
     const el = document.createElement('button'); el.type = 'button'; el.textContent = text; el.className = cls;
@@ -101,7 +101,7 @@
     const image = document.createElement('img'); image.className = 'goal-image'; image.alt = `Imagen de la meta ${i + 1} completada`;
     const details = document.createElement('details'); details.className = 'cell-options';
     const summary = document.createElement('summary'); summary.textContent = 'Opciones'; summary.setAttribute('aria-label', `Opciones de meta ${i + 1}`);
-    const photo = button('Añadir imagen', `Imagen de meta ${i + 1}`); photo.title = 'Disponible cuando la meta está completada';
+    const photo = button('Añadir imagen', `Imagen de meta ${i + 1}`, 'image-action'); photo.title = 'JPG, PNG o WebP de hasta 10 MB';
     const input = document.createElement('input'); input.type = 'file'; input.accept = 'image/jpeg,image/png,image/webp'; input.hidden = true;
     input.setAttribute('aria-label', `Archivo de imagen de meta ${i + 1}`);
     let busy = false, revision = 0;
@@ -109,12 +109,12 @@
     input.addEventListener('change', async () => {
       const file = input.files[0]; if (!file || busy) return;
       const currentGoal = state.goals[i], token = revision;
-      busy = true; photo.disabled = true;
+      busy = true; controls[i].busy = true; paint(i);
       try {
         const data = await readPhoto(file);
-        if (state.goals[i] === currentGoal && currentGoal.done && revision === token) { currentGoal.image = data; paint(i); markDirty(); }
+        if (state.goals[i] === currentGoal && revision === token) { currentGoal.image = data; paint(i); markDirty(); }
       } catch (error) { status.textContent = error.message || 'No se pudo leer la imagen.'; }
-      finally { busy = false; input.value = ''; paint(i); }
+      finally { busy = false; controls[i].busy = false; input.value = ''; paint(i); }
     });
     const remove = button('Quitar imagen', `Quitar imagen de meta ${i + 1}`);
     remove.addEventListener('click', () => { revision++; state.goals[i].image = ''; paint(i); markDirty(); });
@@ -123,9 +123,9 @@
       resetIndex = i; returnFocus = reset; document.querySelector('#reset-detail').textContent = `¿Restablecer la meta ${i + 1}?`;
       resetDialog.returnValue = ''; resetDialog.showModal();
     });
-    details.append(summary, photo, input, remove, reset); actions.append(done, color); top.append(number, actions);
-    card.append(top, text, stamp, image, details); board.append(card);
-    controls.push({ card, done, stamp, image, photo, remove, text, details }); paint(i);
+    details.append(summary, input, remove, reset); actions.append(done, color); top.append(number, actions);
+    card.append(top, text, stamp, image, photo, details); board.append(card);
+    controls.push({ card, done, stamp, image, photo, remove, text, details, busy: false }); paint(i);
   });
   updateProgress();
   resetDialog.addEventListener('close', () => {
@@ -168,7 +168,7 @@
       cell.style.backgroundColor = goal.color; cell.style.color = foreground(goal.color);
       const label = document.createElement('strong'); label.textContent = `${String(i + 1).padStart(2, '0')}${goal.done ? ' · ★ Completada' : ''}`;
       cell.append(label);
-      if (goal.done && goal.image) {
+      if (goal.image) {
         const image = document.createElement('img'); image.src = goal.image; image.alt = ''; cell.append(image);
       }
       const content = document.createElement('p'); content.textContent = goal.text.replace(/\s+/g, ' ').trim(); cell.append(content); grid.append(cell);

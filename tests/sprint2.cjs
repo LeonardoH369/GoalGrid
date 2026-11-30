@@ -22,8 +22,8 @@ const fs = require('node:fs');
     assert.equal(await goal(1).locator('.completion-stamp').isVisible(),false);
     await text(1).dblclick(); assert.equal(await goal(1).locator('.done-button').getAttribute('aria-pressed'),'true');
   });
-  await test('#18 imagen solo en meta completada, validación y persistencia',async()=>{
-    await options(2); assert.equal(await goal(2).getByRole('button',{name:'Imagen de meta 2',exact:true}).isDisabled(),true);
+  await test('#18 imagen, validación y persistencia',async()=>{
+    await options(2); assert.equal(await goal(2).getByRole('button',{name:'Imagen de meta 2',exact:true}).isDisabled(),false);
     await options(1);
     const file = goal(1).locator('input[type=file]');
     await file.setInputFiles({name:'invalid.txt',mimeType:'text/plain',buffer:Buffer.from('no es imagen')});
