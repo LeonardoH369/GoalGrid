@@ -55,10 +55,10 @@
     c.card.classList.toggle('completed', g.done); c.done.textContent = g.done ? '✓' : '○';
     c.done.setAttribute('aria-pressed', String(g.done));
     c.done.setAttribute('aria-label', `${g.done ? 'Marcar pendiente' : 'Completar'} meta ${i + 1}`);
-    c.stamp.hidden = !g.done; c.image.hidden = !g.done || !g.image;
+    c.stamp.hidden = !g.done; c.image.hidden = !g.image;
     if (g.image) c.image.src = g.image; else c.image.removeAttribute('src');
-    c.photo.disabled = !g.done; c.photo.textContent = g.image ? 'Cambiar imagen' : 'Añadir imagen';
-    c.remove.hidden = !g.image || !g.done;
+    c.photo.disabled = c.busy; c.photo.textContent = c.busy ? 'Procesando imagen…' : g.image ? 'Cambiar imagen' : 'Añadir imagen';
+    c.remove.hidden = !g.image;
   };
   const button = (text, label, cls = '') => {
     const el = document.createElement('button'); el.type = 'button'; el.textContent = text; el.className = cls;
@@ -67,7 +67,9 @@
   // Re-encode locally to limit storage and discard original image metadata.
   const readPhoto = async file => {
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 10 * 1024 * 1024) throw new Error('Elige una imagen JPG, PNG o WebP de hasta 10 MB.');
-    const bitmap = await createImageBitmap(file);
+    let bitmap;
+    try { bitmap = await createImageBitmap(file); }
+    catch { throw new Error('No se pudo leer la imagen. Prueba con otro archivo JPG, PNG o WebP.'); }
     try {
       const scale = Math.min(1, 320 / Math.max(bitmap.width, bitmap.height)), canvas = document.createElement('canvas');
       canvas.width = Math.max(1, Math.round(bitmap.width * scale)); canvas.height = Math.max(1, Math.round(bitmap.height * scale));
@@ -99,7 +101,7 @@
     const image = document.createElement('img'); image.className = 'goal-image'; image.alt = `Imagen de la meta ${i + 1} completada`;
     const details = document.createElement('details'); details.className = 'cell-options';
     const summary = document.createElement('summary'); summary.textContent = 'Opciones'; summary.setAttribute('aria-label', `Opciones de meta ${i + 1}`);
-    const photo = button('Añadir imagen', `Imagen de meta ${i + 1}`); photo.title = 'Disponible cuando la meta está completada';
+    const photo = button('Añadir imagen', `Imagen de meta ${i + 1}`, 'image-action'); photo.title = 'JPG, PNG o WebP de hasta 10 MB';
     const input = document.createElement('input'); input.type = 'file'; input.accept = 'image/jpeg,image/png,image/webp'; input.hidden = true;
     input.setAttribute('aria-label', `Archivo de imagen de meta ${i + 1}`);
     let busy = false, revision = 0;
@@ -107,12 +109,12 @@
     input.addEventListener('change', async () => {
       const file = input.files[0]; if (!file || busy) return;
       const currentGoal = state.goals[i], token = revision;
-      busy = true; photo.disabled = true;
+      busy = true; controls[i].busy = true; paint(i);
       try {
         const data = await readPhoto(file);
-        if (state.goals[i] === currentGoal && currentGoal.done && revision === token) { currentGoal.image = data; paint(i); markDirty(); }
+        if (state.goals[i] === currentGoal && revision === token) { currentGoal.image = data; paint(i); markDirty(); }
       } catch (error) { status.textContent = error.message || 'No se pudo leer la imagen.'; }
-      finally { busy = false; input.value = ''; paint(i); }
+      finally { busy = false; controls[i].busy = false; input.value = ''; paint(i); }
     });
     const remove = button('Quitar imagen', `Quitar imagen de meta ${i + 1}`);
     remove.addEventListener('click', () => { revision++; state.goals[i].image = ''; paint(i); markDirty(); });
@@ -121,9 +123,9 @@
       resetIndex = i; returnFocus = reset; document.querySelector('#reset-detail').textContent = `¿Restablecer la meta ${i + 1}?`;
       resetDialog.returnValue = ''; resetDialog.showModal();
     });
-    details.append(summary, photo, input, remove, reset); actions.append(done, color); top.append(number, actions);
-    card.append(top, text, stamp, image, details); board.append(card);
-    controls.push({ card, done, stamp, image, photo, remove, text, details }); paint(i);
+    details.append(summary, input, remove, reset); actions.append(done, color); top.append(number, actions);
+    card.append(top, text, stamp, image, photo, details); board.append(card);
+    controls.push({ card, done, stamp, image, photo, remove, text, details, busy: false }); paint(i);
   });
   updateProgress();
   resetDialog.addEventListener('close', () => {
@@ -154,5 +156,27 @@
     try { localStorage.setItem(KEY, JSON.stringify(state)); dirty = false; status.textContent = 'Tablero guardado en este dispositivo'; }
     catch { status.textContent = 'No se pudo guardar. Revisa el espacio o los permisos del navegador; puedes quitar imágenes y volver a intentar.'; }
   });
+  const renderPrint = () => {
+    const view = document.querySelector('#print-view');
+    const title = document.createElement('h1'); title.textContent = `GoalGrid · Metas de ${state.year}`;
+    const period = document.createElement('p'); period.className = 'print-period';
+    period.textContent = `1 de enero al 31 de diciembre · ${state.goals.filter(g => g.done).length} de 25 completadas`;
+    const quote = document.createElement('p'); quote.className = 'print-phrase'; quote.textContent = state.phrase.replace(/\s+/g, ' ').trim();
+    const grid = document.createElement('div'); grid.className = 'print-grid';
+    state.goals.forEach((goal, i) => {
+      const cell = document.createElement('article'); cell.className = `print-goal${goal.text.length > 120 ? ' dense' : ''}`;
+      cell.style.backgroundColor = goal.color; cell.style.color = foreground(goal.color);
+      const label = document.createElement('strong'); label.textContent = `${String(i + 1).padStart(2, '0')}${goal.done ? ' · ★ Completada' : ''}`;
+      cell.append(label);
+      if (goal.image) {
+        const image = document.createElement('img'); image.src = goal.image; image.alt = ''; cell.append(image);
+      }
+      const content = document.createElement('p'); content.textContent = goal.text.replace(/\s+/g, ' ').trim(); cell.append(content); grid.append(cell);
+    });
+    view.replaceChildren(title, period, quote, grid);
+  };
+  document.querySelector('#print').addEventListener('click', () => { renderPrint(); window.print(); });
+  // Also support the browser's own Print shortcut, using current unsaved edits.
+  window.addEventListener('beforeprint', renderPrint);
   window.addEventListener('beforeunload', event => { if (dirty) { event.preventDefault(); event.returnValue = ''; } });
 })();

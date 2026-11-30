@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 (async () => {
   const base = process.env.BASE_URL || 'http://127.0.0.1:4176';
-  const out = '.local/phase4/evidence'; fs.mkdirSync(out, { recursive: true });
+  const out = process.env.EVIDENCE_DIR || '.local/phase4/evidence'; fs.mkdirSync(out, { recursive: true });
   const browser = await chromium.launch({headless:true, channel:process.env.PLAYWRIGHT_CHANNEL || 'chrome'});
   const context = await browser.newContext({viewport:{width:1440,height:1100}});
   const page = await context.newPage(); const results = [], errors = [];
@@ -22,8 +22,8 @@ const fs = require('node:fs');
     assert.equal(await goal(1).locator('.completion-stamp').isVisible(),false);
     await text(1).dblclick(); assert.equal(await goal(1).locator('.done-button').getAttribute('aria-pressed'),'true');
   });
-  await test('#18 imagen solo en meta completada, validación y persistencia',async()=>{
-    await options(2); assert.equal(await goal(2).getByRole('button',{name:'Imagen de meta 2',exact:true}).isDisabled(),true);
+  await test('#18 imagen, validación y persistencia',async()=>{
+    await options(2); assert.equal(await goal(2).getByRole('button',{name:'Imagen de meta 2',exact:true}).isDisabled(),false);
     await options(1);
     const file = goal(1).locator('input[type=file]');
     await file.setInputFiles({name:'invalid.txt',mimeType:'text/plain',buffer:Buffer.from('no es imagen')});
